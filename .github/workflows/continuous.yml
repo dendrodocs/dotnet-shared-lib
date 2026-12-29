@@ -36,13 +36,13 @@ jobs:
     steps:
 
       # Pin every action by SHA for supply chain security!
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0    # Fetch full history, so GitVersion and clean git state work
 
       # Cache Nuke temp + NuGet global packages for faster builds and repeatable environments
       - name: 'Cache: .nuke/temp, ~/.nuget/packages'
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .nuke/temp
@@ -51,7 +51,7 @@ jobs:
 
       # Cache the Trivy vulnerability DB for much faster scanning
       - name: Cache Trivy DB
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .trivy-cache
           key: ${{ runner.os }}-trivy-cache
@@ -65,11 +65,11 @@ jobs:
 
       # Report test coverage to Coveralls
       - name: Report Coveralls
-        uses: coverallsapp/github-action@648a8eb78e6d50909eff900e4ec85cab4524a45b
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
 
       # Upload all build artifacts (NuGet packages, hash files, etc.) for inspection or later release
       - name: 'Publish: Artifacts'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Artifacts
           path: Artifacts
@@ -79,7 +79,7 @@ jobs:
         if: >
           (github.event_name == 'release') ||
           (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'dendrodocs/dotnet-shared-lib')
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: SBOM
           path: Sbom/_manifest/spdx_2.2/manifest.spdx.json
@@ -90,7 +90,7 @@ jobs:
         if: >
           (github.event_name == 'release') ||
           (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'dendrodocs/dotnet-shared-lib')
-        uses: actions/attest-sbom@bd218ad0dbcb3e146bd073d1d9c6d78e08aa8a0b
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
         with:
           sbom-path: Sbom/_manifest/spdx_2.2/manifest.spdx.json
           subject-checksums: Artifacts/SHA256SUMS

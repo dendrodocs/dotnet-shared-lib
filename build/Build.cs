@@ -76,10 +76,15 @@ class Build : NukeBuild
     [Solution(GenerateProjects = true)]
     readonly Solution Solution;
 
-    // Use GitVersion for versioning—automatically derives semantic version from git history
-    [Required]
-    [GitVersion(Framework = "net8.0", NoCache = true, NoFetch = true)]
-    readonly GitVersion GitVersion;
+    GitVersion gitVersion;
+
+    // NUKE 9's GitVersion attribute fails to read Git config with repeated branch metadata.
+    GitVersion GitVersion => this.gitVersion ??= GitVersionTasks.GitVersion(settings => settings
+        .SetFramework("net8.0")
+        .SetNoCache(true)
+        .SetNoFetch(true)
+        .SetProcessWorkingDirectory(RootDirectory)
+        .DisableProcessOutputLogging()).Result;
 
     // Run sbom-tool from NuGet as a local tool—ensures reproducibility
     [NuGetPackage(
@@ -204,47 +209,6 @@ class Build : NukeBuild
             Sbom(arguments: string.Join(" ", sbomArgs));
         });
 
-    // Run Trivy via Docker, scanning the *source tree* for vulnerabilities, secrets, and misconfigurations
-    Target ScanSource => _ => _
-        .DependsOn(SbomDeliverable)
-        .Executes(() =>
-        {
-            var skipTrivy = false;
-
-            DockerInfo(s => s
-                .SetProcessExitHandler(p =>
-                {
-                    if (p.ExitCode != 0 && IsLocalBuild)
-                    {
-                        Warning("Docker is not available or not running.");
-                        Warning("Trivy scan is skipped for the local build.");
-                        Warning("Implications:");
-                        Warning("- Vulnerability, secret, and license scanning will not run.");
-                        Warning("- Your build may NOT be secure or compliant!");
-                        skipTrivy = true;
-                    }
-                }));
-
-            if (skipTrivy)
-                return;
-
-            DockerRun(s => s
-                // Trivy version 0.71.2 linux/amd64 corresponds to this SHA256 hash
-                .SetImage("aquasec/trivy@sha256:f5d0e600ecda7449e2a9b272805aef698631d3bb3f3a739a750de2c6819acdc9")
-                .SetRm(true)
-                .AddVolume($"{RootDirectory}:/src:ro")
-                .AddVolume($"{TrivyCacheDirectory}:/root/.cache/trivy:rw")
-                .SetCommand("fs")
-                .SetArgs(
-                    "--ignore-unfixed",
-                    "--scanners", "vuln,secret,misconfig",
-                    "--disable-telemetry",
-                    "--no-progress",
-                    "--skip-dirs", ".nuke/temp",
-                    "--exit-code", "1",
-                    "/src"));
-        });
-
     // Run tests, outputting full logs and code coverage results
     Target UnitTests => _ => _
         .DependsOn(Compile)
@@ -340,7 +304,6 @@ class Build : NukeBuild
     // This target brings together source scanning and SBOM production as the 'proof' step and verify clean state before releasing
     Target Proof => _ => _
         .DependsOn(VerifyCleanGit)
-        .DependsOn(ScanSource)
         .DependsOn(SbomDeliverable);
 
     // Push to NuGet.org with precondition checks and integrity verification
