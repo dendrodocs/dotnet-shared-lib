@@ -13,9 +13,9 @@
 
   <ItemGroup>
     <PackageReference Include="YamlDotNet" />
-    <PackageDownload Include="GitVersion.Tool" Version="[6.3.0]" />
-    <PackageDownload Include="Microsoft.Sbom.DotNetTool" Version="[4.1.0]" />
-    <PackageDownload Include="ReportGenerator" Version="[5.4.11]" />
+    <PackageDownload Include="GitVersion.Tool" Version="[6.8.2]" />
+    <PackageDownload Include="Microsoft.Sbom.DotNetTool" Version="[4.1.13]" />
+    <PackageDownload Include="ReportGenerator" Version="[5.6.5]" />
     <PackageReference Include="Microsoft.Build.Tasks.Core" />
     <PackageReference Include="Nuke.Common" />
     <PackageReference Include="Nuke.Components" />
